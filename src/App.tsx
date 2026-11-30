@@ -17,7 +17,7 @@
  * refreshing restores the default example (after a best-effort unsaved warning).
  */
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { compile, PHASES, type CompileResult, type Diagnostic, type PhaseId } from './compiler';
+import { compile, PHASES, type CompileResult, type Diagnostic, type PhaseId, type SourceSpan } from './compiler';
 import { DEFAULT_EXAMPLE, EXAMPLES, type Example } from './examples/examples';
 import {
   cleanFileName, createDocument, documentLabel, editDocument, hasUnsavedChanges, LatestRequest,
@@ -29,7 +29,7 @@ import { execute, runnableProgram, type ExecutionResult } from './runtime';
 import { LexicalView } from './ui/LexicalView';
 import { OutputPanel, type OutputState } from './ui/OutputPanel';
 import { reportInternalError } from './ui/internalError';
-import { SyntaxView } from './ui/SyntaxView';
+import { SyntaxView, type SyntaxDisplay } from './ui/SyntaxView';
 import { SemanticView } from './ui/SemanticView';
 import { IntermediateView, sourceOf } from './ui/IntermediateView';
 import { PhaseMessage } from './ui/PhaseMessage';
@@ -77,6 +77,9 @@ export default function App() {
   const [pickedToken, setPickedToken] = useState<number | null>(null);
   const [pickedSymbol, setPickedSymbol] = useState<number | null>(null);
   const [pickedInstruction, setPickedInstruction] = useState<number | null>(null);
+  const [pickedAstPath, setPickedAstPath] = useState<string | null>(null);
+  const [syntaxDisplay, setSyntaxDisplay] = useState<SyntaxDisplay>('outline');
+  const [caretOffset, setCaretOffset] = useState(0);
   const [execution, setExecution] = useState<Execution | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const editorRef = useRef<HTMLTextAreaElement>(null);
@@ -91,6 +94,12 @@ export default function App() {
 
   const source = doc.text;
   const sourceRevision = doc.revision;
+
+  // Loading an example or a file moves the caret without a select event: re-read it.
+  useEffect(() => {
+    const ta = editorRef.current;
+    if (ta) setCaretOffset(ta.selectionStart);
+  }, [source]);
   const unsaved = hasUnsavedChanges(doc);
 
   // Best-effort warning before reload or close while there are unsaved changes.
@@ -121,6 +130,7 @@ export default function App() {
     setPickedToken(null);
     setPickedSymbol(null);
     setPickedInstruction(null);
+    setPickedAstPath(null);
   }
 
   function handleCompile() {
@@ -300,6 +310,14 @@ export default function App() {
     revealInEditor(at.offset, at.length, false);
   }
 
+  function pickAstNode(path: string, span: SourceSpan) {
+    if (!result?.phases.syntax.output || stale) return;
+    clearPicks();
+    setPickedAstPath(path);
+    setPicked({ offset: span.offset, length: span.length, kind: 'token' });
+    revealInEditor(span.offset, span.length, false);
+  }
+
   function jumpToProblem(d: Diagnostic) {
     if (stale) return;
     clearPicks();
@@ -435,6 +453,7 @@ export default function App() {
             highlights={highlights}
             errorLines={errorLines}
             textareaRef={editorRef}
+            onCaretChange={setCaretOffset}
           />
 
           <ProblemsPanel result={result} stale={stale} onJump={jumpToProblem} />
@@ -508,7 +527,18 @@ export default function App() {
     }
 
     if (activePhase === 'syntax' && result.phases.syntax.status === 'success' && result.phases.syntax.output) {
-      return <SyntaxView program={result.phases.syntax.output} />;
+      return (
+        <SyntaxView
+          key={compilation?.number}
+          program={result.phases.syntax.output}
+          display={syntaxDisplay}
+          onDisplayChange={setSyntaxDisplay}
+          stale={stale}
+          selectedPath={pickedAstPath}
+          onSelect={pickAstNode}
+          caretOffset={caretOffset}
+        />
+      );
     }
 
     const semantic = result.phases.semantic;

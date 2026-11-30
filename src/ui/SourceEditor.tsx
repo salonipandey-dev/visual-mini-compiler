@@ -24,9 +24,11 @@ interface Props {
   highlights: readonly Highlight[];
   errorLines: ReadonlySet<number>;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  /** Reports the caret's character offset whenever it moves (used by the syntax diagram). */
+  onCaretChange?: (offset: number) => void;
 }
 
-export function SourceEditor({ value, onChange, highlights, errorLines, textareaRef }: Props) {
+export function SourceEditor({ value, onChange, highlights, errorLines, textareaRef, onCaretChange }: Props) {
   const gutterRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLPreElement>(null);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
@@ -47,6 +49,7 @@ export function SourceEditor({ value, onChange, highlights, errorLines, textarea
     const lines = ta.value.slice(0, ta.selectionStart).split('\n');
     const current = lines[lines.length - 1];
     setCursor({ line: lines.length, column: [...current].length + 1 });
+    onCaretChange?.(ta.selectionStart);
   };
 
   return (
