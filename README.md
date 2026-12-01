@@ -5,7 +5,7 @@ A React + TypeScript browser workbench for a Compiler Design course.
 **Checkpoint 6:** lexical analysis, recursive-descent parsing, semantic analysis,
 three-address intermediate code generation, an instruction runner, and .mcl file
 handling are implemented. Open a .mcl file (or load an example), compile it and inspect
-its tokens, AST, symbol table, and generated instructions; then press **Run** to execute
+its tokens, AST (as an outline or a drawn tree diagram), symbol table, and generated instructions; then press **Run** to execute
 the instructions and see the printed output. Compiling never runs the program, and
 **Download .mcl** saves your edited source as a file.
 
@@ -32,7 +32,9 @@ Open the local address printed by Vite, usually http://localhost:5173.
 1. Use **Open .mcl** to open samples/marks.mcl from the cloned repository.
    The file bar shows marks.mcl and "No unsaved changes".
 2. Press **Compile** (Ctrl+Enter). Show the Lexical tokens, the Syntax tree, the
-   Semantic symbol table, and the Intermediate instructions.
+   Semantic symbol table, and the Intermediate instructions. In Syntax, switch to
+   **Diagram**, click the + box to highlight marks + bonus, and move the editor caret
+   to watch the orange caret path follow it.
 3. Press **Run** (Ctrl+Shift+Enter). Output shows 75.
 4. Add print marks; at the end. The file bar shows "Unsaved changes" and Run is disabled.
 5. Choose an example from **Load an example**. The dialog offers Keep editing,
@@ -123,7 +125,8 @@ See the [language specification](docs/language-spec.md), the
 [parser walkthrough](docs/parser-walkthrough.md), the
 [semantic analysis walkthrough](docs/semantic-walkthrough.md), the
 [intermediate code walkthrough](docs/ir-walkthrough.md), and the
-[runtime walkthrough](docs/runtime-walkthrough.md).
+[runtime walkthrough](docs/runtime-walkthrough.md). The
+[AST diagram walkthrough](docs/ast-diagram.md) explains the Syntax tab's tree diagram.
 
 ## Structure
 
@@ -143,10 +146,11 @@ See the [language specification](docs/language-spec.md), the
 | src/files/ | Source document (revision vs baseline), UTF-8 file reading, downloads, stale-read guard |
 | src/compiler/pipeline.ts | Ordered phases; later phases skip after failure |
 | src/compiler/diagnostics.ts | Shared diagnostic representation |
-| src/ui/ | Editor, file bar, replace dialog, token table, AST tree, symbol table, instructions, phase tabs, problems, output, error boundary |
+| src/ui/ | Editor, file bar, replace dialog, token table, AST outline and diagram, symbol table, instructions, phase tabs, problems, output, error boundary |
+| src/ui/astTree.ts | Pure AST diagram layout, caret lookup, and keyboard movement |
 | src/examples/ | Valid and invalid source examples |
-| tests/ | Lexer, parser, semantic, code generation, runner, file-handling, pipeline, and rendering tests |
-| tests/browser/ | Chromium workbench and file-workflow tests (Playwright) |
+| tests/ | Lexer, parser, semantic, code generation, runner, file-handling, pipeline, diagram layout, and rendering tests |
+| tests/browser/ | Chromium workbench, file-workflow, and AST diagram tests (Playwright) |
 | samples/ | Example .mcl files for opening in the workbench |
 
 The compiler core and the runtime import neither React nor the DOM; the compiler never imports the runtime. The workbench uses a dark

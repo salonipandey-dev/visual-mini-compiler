@@ -39,3 +39,47 @@ describe('syntax view', () => {
     expect(html).toContain('Binary: +');
   });
 });
+
+describe('syntax view: diagram display', () => {
+  const program = ast('let marks = 70; print marks + 5;');
+  const noop = () => {};
+
+  it('offers Outline and Diagram only when the display can be changed', () => {
+    expect(renderToStaticMarkup(<SyntaxView program={program} />)).not.toContain('Tree display');
+    const html = renderToStaticMarkup(<SyntaxView program={program} display="diagram" onDisplayChange={noop} />);
+    expect(html).toContain('aria-label="Tree display"');
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Outline/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Diagram/);
+  });
+
+  it('draws every node as a labelled, keyboard-reachable box with its source position', () => {
+    const html = renderToStaticMarkup(<SyntaxView program={program} display="diagram" onDisplayChange={noop} />);
+    expect(html).toContain('aria-label="Abstract syntax tree diagram"');
+    expect(html).toContain('aria-label="Let declaration: marks, line 1, column 1"');
+    expect(html).toContain('aria-label="Binary: +, line 1, column 23"');
+    expect(html).toContain('aria-label="Integer: 5, line 1, column 31"');
+    expect(html.match(/role="button"/g)).toHaveLength(7);
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1); // one tab stop; arrows move inside
+    expect(html.match(/<path[^>]*class="ast-edge/g)).toHaveLength(6);
+    expect(html).not.toContain('aria-label="Abstract syntax tree"');
+  });
+
+  it('marks the selected node and the caret path', () => {
+    const caret = 'let marks = 70; print marks + 5;'.indexOf('5');
+    const html = renderToStaticMarkup(
+      <SyntaxView program={program} display="diagram" selectedPath="root/0" caretOffset={caret} />,
+    );
+    expect(html).toMatch(/data-path="root\/0" class="[^"]*is-selected[^"]*"[^>]*aria-pressed="true"/);
+    expect(html).toMatch(/data-path="root\/1\/0\/1" class="[^"]*is-caret/);
+    expect(html.match(/ast-edge on-caret-path/g)).toHaveLength(3); // root -> print -> + -> 5
+  });
+
+  it('disables source links and hides the caret path for stale results', () => {
+    const html = renderToStaticMarkup(
+      <SyntaxView program={program} display="diagram" stale caretOffset={0} />,
+    );
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(7);
+    expect(html).not.toContain('on-caret-path');
+    expect(html).toContain('Compile again to link the diagram to the edited source.');
+  });
+});
