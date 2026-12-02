@@ -34,7 +34,7 @@ Open the local address printed by Vite, usually http://localhost:5173.
 2. Press **Compile** (Ctrl+Enter). Show the Lexical tokens, the Syntax tree, the
    Semantic symbol table, and the Intermediate instructions. In Syntax, switch to
    **Diagram**, click the + box to highlight marks + bonus, and move the editor caret
-   to watch the orange caret path follow it.
+   to watch the amber caret path follow it.
 3. Press **Run** (Ctrl+Shift+Enter). Output shows 75.
 4. Add print marks; at the end. The file bar shows "Unsaved changes" and Run is disabled.
 5. Choose an example from **Load an example**. The dialog offers Keep editing,
@@ -153,9 +153,14 @@ See the [language specification](docs/language-spec.md), the
 | tests/browser/ | Chromium workbench, file-workflow, and AST diagram tests (Playwright) |
 | samples/ | Example .mcl files for opening in the workbench |
 
-The compiler core and the runtime import neither React nor the DOM; the compiler never imports the runtime. The workbench uses a dark
-purple and peach theme whose colours are defined once as CSS custom properties at the
-top of src/styles.css. Source edits invalidate the previous results by revision,
+The compiler core and the runtime import neither React nor the DOM; the compiler never imports the runtime. The workbench uses a light
+teal and beige theme: a beige (#F5F5DC) page with warm off-white panels, teal (#008080)
+for the header, primary actions and active or selected indicators, and deep teal text.
+Indigo marks keywords, amber marks source links and literals, and green, amber and red
+mark passed, warning and error states, always next to a text label or icon. The colours
+are defined once as semantic CSS custom properties (--bg, --surface, --brand, --text,
+--border, --focus, --success, --warning, --error and related tokens) at the top of
+src/styles.css. Source edits invalidate the previous results by revision,
 including an edit followed by Undo. Stale results are labeled and their source
 navigation/highlights are disabled.
 

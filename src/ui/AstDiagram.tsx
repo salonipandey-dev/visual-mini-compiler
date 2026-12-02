@@ -3,7 +3,7 @@
  *
  * - Click a box (or press Enter/Space) to highlight that node's source in the editor.
  * - Arrow keys walk the tree: Up = parent, Down = first child, Left/Right = same level.
- * - The path from the root to the node containing the editor caret is drawn in orange,
+ * - The path from the root to the node containing the editor caret is drawn in amber,
  *   so moving the caret through `print a + b * 2;` shows exactly which branch you are in.
  * The layout itself is the pure layoutAst() in astTree.ts.
  */
