@@ -420,16 +420,17 @@ test('jumping to a problem or token far along a long line scrolls the editor sid
   const longLine = 'let wide = 1' + ' + 1'.repeat(40) + ' + missing;';
   const lines = ['let a = 1;', longLine, 'print a;'];
   await compileSource(page, lines.join('\n'));
+  /** Resolves once the highlight is inside the editor's visible box; times out if it never is. */
   const visibleInEditor = (selector: string) =>
-    page.evaluate((sel) => {
-      const mark = document.querySelector(sel)!.getBoundingClientRect();
+    page.waitForFunction((sel) => {
+      const mark = document.querySelector(sel)?.getBoundingClientRect();
       const editor = document.querySelector('.editor-input')!.getBoundingClientRect();
-      return mark.left >= editor.left && mark.right <= editor.right && mark.top >= editor.top && mark.bottom <= editor.bottom;
-    }, selector);
+      return !!mark && mark.left >= editor.left && mark.right <= editor.right && mark.top >= editor.top && mark.bottom <= editor.bottom;
+    }, selector, { timeout: 2000 });
 
   await page.locator('.problem').first().click();
   await expect(page.locator('.hl-focus-error')).toHaveText('missing');
-  expect(await visibleInEditor('.hl-focus-error')).toBe(true);
+  await visibleInEditor('.hl-focus-error');
 
   // Back to the start of the text, then pick the same identifier in the token table.
   await page.locator('.editor-input').evaluate((element) => {
@@ -439,5 +440,5 @@ test('jumping to a problem or token far along a long line scrolls the editor sid
   await page.getByRole('tab', { name: /Lexical/ }).click();
   await page.getByRole('button', { name: 'missing', exact: true }).click();
   await expect(page.locator('.hl-token')).toHaveText('missing');
-  expect(await visibleInEditor('.hl-token')).toBe(true);
+  await visibleInEditor('.hl-token');
 });

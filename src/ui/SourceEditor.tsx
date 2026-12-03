@@ -132,6 +132,9 @@ export function scrollRangeIntoView(ta: HTMLTextAreaElement, offset: number, len
   if (top < ta.scrollTop || bottom > ta.scrollTop + ta.clientHeight - margin) {
     ta.scrollTop = Math.max(0, top - ta.clientHeight / 3);
   }
+  // The browser reports the scroll a frame later; sync the layer and gutter now, so the
+  // highlight never shows for a frame at the old position.
+  ta.dispatchEvent(new Event('scroll'));
   return true;
 }
 

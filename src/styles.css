@@ -771,7 +771,7 @@ kbd {
 /* The connecting line between two phases */
 .pipe {
   flex: 1 1 24px;
-  min-width: 8px; /* connectors grow when there is room and give it back first when there is not */
+  min-width: 8px;
   height: 0;
   margin: 0 4px;
   border-top: 2px dashed var(--border-strong);
@@ -1234,6 +1234,29 @@ kbd {
   .example-picker select {
     width: 100%;
     max-width: none;
+  }
+}
+
+/* Above phone size, all four tabs must fit whatever the font (system fonts differ in width).
+   As a grid, the connector columns get only the room the tabs leave over, so they shrink
+   away first; only if the tabs still do not fit do they shrink, with an ellipsis.
+   Phones keep their own behaviour: they scroll the tab strip sideways. */
+@media (min-width: 561px) {
+  .pipeline {
+    display: grid;
+    grid-template-columns: auto repeat(3, minmax(0, 1fr) auto);
+  }
+  .pipe {
+    min-width: 0;
+  }
+  .stage,
+  .stage-text {
+    min-width: 0;
+  }
+  .stage-title,
+  .stage-caption {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
