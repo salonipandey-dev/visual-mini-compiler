@@ -15,11 +15,11 @@ node to one of its children.
 
 | Box | AST node | Colour (same family as the token table) |
 | --- | --- | --- |
-| program · n statements | Program | peach |
-| let *name*, print | LetDeclaration, PrintStatement | orchid, like keywords |
-| binary +, unary - | BinaryExpression, UnaryExpression | lavender, like operators |
-| integer *value* | IntegerLiteral | orange, like literals |
-| variable *name* | Identifier | off-white, like identifiers |
+| program · n statements | Program | teal, like the brand |
+| let *name*, print | LetDeclaration, PrintStatement | indigo, like keywords |
+| binary +, unary - | BinaryExpression, UnaryExpression | neutral outline, like operators |
+| integer *value* | IntegerLiteral | amber, like literals |
+| variable *name* | Identifier | light fill with a dark outline, like identifiers |
 | group ( ) | GroupingExpression | dashed outline |
 
 Long literals and names are shortened in the box (100-digit literals keep their
@@ -35,7 +35,7 @@ tree, so it is evaluated first. For print (2 + 3) * 4; the group box puts + unde
 - **Click a box** (or focus it and press Enter or Space) to highlight that node's
   whole source span in the editor, as the token, symbol, and instruction tables do.
 - **Caret path:** move the editor caret and the diagram outlines the deepest node
-  that contains it, and draws the path from the root to that node in orange. A
+  that contains it, and draws the path from the root to that node in amber. A
   caret just after a token still counts as inside it.
 - **Stale results:** after an edit, the boxes are disabled and the caret path is
   hidden until you compile again, the same rule every other tab follows.
