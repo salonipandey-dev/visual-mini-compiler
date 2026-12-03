@@ -380,3 +380,64 @@ test('correcting a program after a runtime error allows a successful run', async
   await expect(programOutput(page)).toHaveText('1\n' + '9'.repeat(99) + '8');
   await expect(page.locator('.gutter-line.has-error')).toHaveCount(0);
 });
+
+/** Is the element's centre the element itself (not covered), and is its box inside the viewport? */
+async function isUncovered(target: Locator) {
+  return target.evaluate((element) => {
+    const r = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth && !!hit && element.contains(hit);
+  });
+}
+
+test('two-pane layout keeps Run usable and every phase tab visible on narrow laptop screens', async ({ page }) => {
+  // 961-1180px wide: the panes sit side by side but are narrower than at desktop sizes.
+  for (const width of [961, 1000, 1060, 1120, 1180]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Compile', exact: true }).click();
+    for (const tab of ['Lexical', 'Syntax', 'Semantic', 'Intermediate']) {
+      await page.getByRole('tab', { name: new RegExp(tab) }).click();
+      const fits = await page.evaluate(() => {
+        const toolbar = document.querySelector('.pane-toolbar') as HTMLElement;
+        const pipeline = document.querySelector('.pipeline') as HTMLElement;
+        return {
+          toolbar: toolbar.scrollWidth <= toolbar.clientWidth,
+          tabs: pipeline.scrollWidth <= pipeline.clientWidth,
+        };
+      });
+      expect({ width, tab, ...fits }).toEqual({ width, tab, toolbar: true, tabs: true });
+      expect({ width, tab, run: await isUncovered(runButton(page)) }).toEqual({ width, tab, run: true });
+    }
+    await runButton(page).click();
+    await expect(programOutput(page)).toHaveText('75');
+  }
+});
+
+test('jumping to a problem or token far along a long line scrolls the editor sideways to it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+  const longLine = 'let wide = 1' + ' + 1'.repeat(40) + ' + missing;';
+  const lines = ['let a = 1;', longLine, 'print a;'];
+  await compileSource(page, lines.join('\n'));
+  const visibleInEditor = (selector: string) =>
+    page.evaluate((sel) => {
+      const mark = document.querySelector(sel)!.getBoundingClientRect();
+      const editor = document.querySelector('.editor-input')!.getBoundingClientRect();
+      return mark.left >= editor.left && mark.right <= editor.right && mark.top >= editor.top && mark.bottom <= editor.bottom;
+    }, selector);
+
+  await page.locator('.problem').first().click();
+  await expect(page.locator('.hl-focus-error')).toHaveText('missing');
+  expect(await visibleInEditor('.hl-focus-error')).toBe(true);
+
+  // Back to the start of the text, then pick the same identifier in the token table.
+  await page.locator('.editor-input').evaluate((element) => {
+    element.scrollLeft = 0;
+    element.scrollTop = 0;
+  });
+  await page.getByRole('tab', { name: /Lexical/ }).click();
+  await page.getByRole('button', { name: 'missing', exact: true }).click();
+  await expect(page.locator('.hl-token')).toHaveText('missing');
+  expect(await visibleInEditor('.hl-token')).toBe(true);
+});

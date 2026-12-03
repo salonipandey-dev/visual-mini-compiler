@@ -343,6 +343,11 @@ kbd {
   margin-right: auto;
 }
 
+/* The picker is the only toolbar item that may shrink, so Compile and Run never leave the pane. */
+.example-picker {
+  min-width: 0;
+}
+
 .example-picker select {
   height: 34px;
   padding: 0 10px;
@@ -350,7 +355,8 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-size: 14px;
-  max-width: 230px;
+  width: 230px;
+  max-width: 100%;
   cursor: pointer;
   transition: border-color var(--ease), background-color var(--ease);
 }
@@ -529,12 +535,18 @@ kbd {
 
 .editor-status {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 2px 18px;
   padding: 6px 16px;
   font-size: 13px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--border);
+}
+
+/* Each item wraps as a whole: never "Line 1," on one line and "column 1" on the next. */
+.editor-status > span {
+  white-space: nowrap;
 }
 
 .editor-hint {
@@ -759,7 +771,7 @@ kbd {
 /* The connecting line between two phases */
 .pipe {
   flex: 1 1 24px;
-  min-width: 18px;
+  min-width: 8px; /* connectors grow when there is room and give it back first when there is not */
   height: 0;
   margin: 0 4px;
   border-top: 2px dashed var(--border-strong);
@@ -1202,6 +1214,51 @@ kbd {
 /* Four phase tabs: use the short titles whenever the results pane is narrow. */
 .pane-results {
   container-type: inline-size;
+}
+
+/* Two-pane layout on narrow laptop screens (about 961-1160px wide): the panes are narrower
+   than on a phone, so they adapt to their own width rather than the window's. */
+.pane-source {
+  container: source / inline-size;
+}
+
+/* Too narrow for one toolbar row: the example picker moves to its own row (as on phones). */
+@container source (max-width: 460px) {
+  .pane-toolbar {
+    flex-wrap: wrap;
+  }
+  .example-picker {
+    order: 3;
+    width: 100%;
+  }
+  .example-picker select {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* Too narrow for the full-size phase tabs: use the compact tabs, so all four stay visible. */
+@container (max-width: 600px) {
+  .pipeline {
+    padding: 10px 8px;
+  }
+  .stage {
+    gap: 6px;
+    padding: 4px 6px 4px 4px;
+  }
+  .stage.is-active::after {
+    left: 12px;
+    right: 12px;
+    bottom: -5px;
+  }
+  .stage-node {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  .pipe {
+    margin: 0 2px;
+  }
 }
 
 @container (max-width: 880px) {
