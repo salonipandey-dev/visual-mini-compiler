@@ -99,6 +99,57 @@ export function SourceEditor({ value, onChange, highlights, errorLines, textarea
   );
 }
 
+/**
+ * Scroll the editor so the source range [offset, offset + length) is visible, sideways as
+ * well as up and down. The range is measured in the highlight layer, which holds the same
+ * text with the same font, padding and tab size as the textarea, so tabs and wide
+ * characters are measured exactly. Returns false when the range cannot be measured (no
+ * layout, as in jsdom); the caller then falls back to an estimate from the line number.
+ */
+export function scrollRangeIntoView(ta: HTMLTextAreaElement, offset: number, length: number): boolean {
+  const layer = ta.previousElementSibling;
+  if (!(layer instanceof HTMLPreElement)) return false;
+  const start = textPosition(layer, offset);
+  const end = textPosition(layer, offset + length);
+  if (!start || !end) return false;
+  const range = document.createRange();
+  if (typeof range.getBoundingClientRect !== 'function') return false;
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, end.offset);
+  const rect = range.getBoundingClientRect();
+  const box = layer.getBoundingClientRect();
+  if (box.width === 0 && box.height === 0) return false;
+
+  // Scroll coordinates, shared by the layer and the textarea (same padding, no borders).
+  const left = rect.left - box.left + layer.scrollLeft;
+  const right = left + rect.width;
+  const top = rect.top - box.top + layer.scrollTop;
+  const bottom = top + Math.max(rect.height, LINE_HEIGHT);
+  const margin = LINE_HEIGHT;
+  if (left < ta.scrollLeft + margin || right > ta.scrollLeft + ta.clientWidth - margin) {
+    ta.scrollLeft = Math.max(0, left - ta.clientWidth / 3);
+  }
+  if (top < ta.scrollTop || bottom > ta.scrollTop + ta.clientHeight - margin) {
+    ta.scrollTop = Math.max(0, top - ta.clientHeight / 3);
+  }
+  // The browser reports the scroll a frame later; sync the layer and gutter now, so the
+  // highlight never shows for a frame at the old position.
+  ta.dispatchEvent(new Event('scroll'));
+  return true;
+}
+
+/** The text node and offset inside it that hold a source offset (the layer's text is the source). */
+function textPosition(root: Node, offset: number): { node: Text; offset: number } | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let remaining = offset;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node as Text;
+    if (remaining <= text.length) return { node: text, offset: remaining };
+    remaining -= text.length;
+  }
+  return null;
+}
+
 /** Split the text into plain runs and <mark> runs. Overlapping ranges: the first one wins. */
 function renderHighlights(text: string, highlights: readonly Highlight[]): ReactNode[] {
   const rank = { 'focus-error': 0, token: 1, error: 2 } as const;

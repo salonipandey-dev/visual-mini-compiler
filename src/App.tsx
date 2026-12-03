@@ -35,7 +35,7 @@ import { IntermediateView, sourceOf } from './ui/IntermediateView';
 import { PhaseMessage } from './ui/PhaseMessage';
 import { PhasePipeline } from './ui/PhasePipeline';
 import { ProblemsPanel } from './ui/ProblemsPanel';
-import { LINE_HEIGHT, SourceEditor, type Highlight } from './ui/SourceEditor';
+import { LINE_HEIGHT, scrollRangeIntoView, SourceEditor, type Highlight } from './ui/SourceEditor';
 
 interface Compilation {
   revision: number;
@@ -262,18 +262,20 @@ export default function App() {
     editorRef.current?.focus();
   }
 
-  /** Scroll the editor so a source offset is visible; optionally select it and move focus there. */
+  /** Scroll the editor so a source range is visible; optionally select it and move focus there. */
   function revealInEditor(offset: number, length: number, moveFocus: boolean) {
     const ta = editorRef.current;
     if (!ta) return;
+    if (moveFocus) {
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(offset, offset + length);
+    }
+    // Scroll last, so this position wins over any scrolling the browser did for the selection.
+    if (scrollRangeIntoView(ta, offset, length)) return;
     const line = source.slice(0, offset).split('\n').length;
     const top = (line - 1) * LINE_HEIGHT;
     if (top < ta.scrollTop || top > ta.scrollTop + ta.clientHeight - 2 * LINE_HEIGHT) {
       ta.scrollTop = Math.max(0, top - ta.clientHeight / 3);
-    }
-    if (moveFocus) {
-      ta.focus({ preventScroll: true });
-      ta.setSelectionRange(offset, offset + length);
     }
   }
 
